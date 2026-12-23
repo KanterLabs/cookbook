@@ -30,7 +30,7 @@ export async function checkConnector(origin,actor,publicPath,browserPage,restart
  assert(await browserPage.getByText('Copy server URL').isVisible());
  const page=await fetch(authorize(auth),{headers:actor});
  assert.equal(page.status,200);
- const cookie=page.headers.get('set-cookie').split(';')[0];
+ const cookie=actor.cookie+'; '+page.headers.get('set-cookie').split(';')[0];
  const send=(choice,extra={})=>fetch(authorize({...auth,...extra}),{method:'POST',redirect:'manual',headers:{...actor,origin,cookie,accept:'text/html'},
   body:new URLSearchParams({choice})});
  assert.equal((await send('allow',{state:'swapped'})).status,403);
@@ -63,7 +63,7 @@ export async function checkConnector(origin,actor,publicPath,browserPage,restart
  assert((await (await fetch(origin+'/owner/chatgpt',{headers:actor})).text()).includes('Disconnect ChatGPT'));
  const readOnly={...auth,scope:'recipes.read'};
  const readPage=await fetch(authorize(readOnly),{headers:actor});
- const readRedirect=await fetch(authorize(readOnly),{method:'POST',headers:{...actor,origin,accept:'text/html',cookie:readPage.headers.get('set-cookie').split(';')[0]},
+ const readRedirect=await fetch(authorize(readOnly),{method:'POST',headers:{...actor,origin,accept:'text/html',cookie:actor.cookie+'; '+readPage.headers.get('set-cookie').split(';')[0]},
   redirect:'manual',body:new URLSearchParams({choice:'allow'})});
  const limited=await (await exchange({...form,code:new URL(readRedirect.headers.get('location')).searchParams.get('code')})).json();
  assert.equal(limited.scope,'recipes.read');

@@ -8,7 +8,7 @@ import { recipes } from './recipes.mjs';
 // Seed only a brand-new database. No owner token, worker, or external model is used.
 const dir = await mkdtemp(join(tmpdir(), 'cookbook-demo-'));
 process.env.DATA_DIR = dir;
-for (const key of ['ACCESS_AUD', 'ACCESS_ISSUER', 'OWNER_HASH', 'JOB_CHANNEL', 'WORKER_KEY']) {
+for (const key of ['KANTERLABS_LOGIN', 'KANTERLABS_KEY', 'OWNER_HASH', 'JOB_CHANNEL', 'WORKER_KEY']) {
   delete process.env[key];
 }
 const screenshots = process.argv.includes('--screenshots');

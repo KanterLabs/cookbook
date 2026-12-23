@@ -1,7 +1,5 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { createHash } from 'node:crypto';
-let keys: ReturnType<typeof createRemoteJWKSet>;
+import {sessionName,signedIn,startLogin} from '$lib/server/owner-login.js';
 const deny=(status=403)=>new Response('Access denied',{status,headers:{'cache-control':'private, no-store'}});
 export const handle:Handle=async({event,resolve})=>{
  const route=event.route.id||'';
@@ -12,14 +10,13 @@ export const handle:Handle=async({event,resolve})=>{
   if(!env.JOB_CHANNEL||env.JOB_CHANNEL!==request.headers.get('x-job-channel'))return deny(404);
   if(!env.WORKER_KEY||request.headers.get('authorization')!=='Bearer '+env.WORKER_KEY)return deny();
  }else if(owner){
-  const token=request.headers.get('cf-access-jwt-assertion');
-  if(!token||!env.ACCESS_ISSUER||!env.ACCESS_AUD||!env.OWNER_HASH)return deny();
-  if(!['GET','HEAD'].includes(request.method)&&request.headers.get('origin')!==env.ORIGIN)return deny();
-  try{
-   keys??=createRemoteJWKSet(new URL(env.ACCESS_ISSUER+'/cdn-cgi/access/certs'));
-   const {payload}=await jwtVerify(token,keys,{issuer:env.ACCESS_ISSUER,audience:env.ACCESS_AUD,algorithms:['RS256'],requiredClaims:['email','exp']});
-   if(typeof payload.email!=='string'||createHash('sha256').update(payload.email.toLowerCase()).digest('hex')!==env.OWNER_HASH)return deny();
-  }catch{return deny()}
+  const safe=['GET','HEAD'].includes(request.method);
+  if(!safe && request.headers.get('origin')!==env.ORIGIN)return deny();
+  if(!signedIn(event.cookies.get(sessionName()))){
+   if(safe && env.KANTERLABS_LOGIN && !route.startsWith('/owner/source/') && !event.isDataRequest &&
+    (route==='/owner'||request.headers.get('accept')?.includes('text/html')))return startLogin(event.url);
+   return deny();
+  }
  }
  const response=await resolve(event);
  response.headers.set('cache-control',owner||route==='/internal'?'private, no-store':'no-store');

@@ -54,6 +54,6 @@
  {/if}
 </main>
 <footer><span>{drafts?'Owner view':'Shane’s Cookbook'}</span>
- {#if drafts}<a href="/owner/chatgpt">ChatGPT</a><a href="/">Public view</a><a href="/cdn-cgi/access/logout">Sign out</a>
+ {#if drafts}<a href="/owner/chatgpt">ChatGPT</a><a href="/">Public view</a><form method="POST" action="/owner/logout"><button class="link">Sign out</button></form>
  {:else}<a href="/owner" rel="nofollow">Owner sign-in</a>{/if}
 </footer>

@@ -42,7 +42,7 @@ The local demo is for readers. Owner access, model imports and the ChatGPT conne
 | Recipe revisions and search | [SQLite, WAL and FTS5](src/lib/server/store.ts) |
 | Photos and public links | [Image normalization and URL checks](src/lib/server/sources.ts) |
 | Extraction | [Python worker](worker/luna.py) with schema-constrained Responses API output |
-| Owner access | [Cloudflare Access JWT verification](src/hooks.server.ts) |
+| Owner access | [KanterLabs sign-in](owner-bridge/bridge.mjs) and [one-use session proofs](src/lib/server/owner-login.js) |
 | ChatGPT | [Streamable HTTP](src/routes/mcp/+server.ts), [OAuth with PKCE](src/lib/server/chat-auth.js) and revocable scopes |
 
 ## Verify a change
@@ -53,6 +53,7 @@ npm run check
 npm run build
 npm test
 node tests/links.mjs
+node owner-bridge/test-bridge.mjs
 ```
 
 Tests use temporary databases, a local identity issuer and synthetic recipes. They cover mobile layouts, imports, publication, cook mode progress and the owner-authorized MCP flow across a restart. Run `npm run demo:shots` to regenerate the screenshot from the local demo.

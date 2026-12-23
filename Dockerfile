@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 COPY --from=production /app/build ./build
 COPY --from=production /app/node_modules ./node_modules
-COPY src/lib/server/chat-auth.js ./src/lib/server/
+COPY src/lib/server/chat-auth.js src/lib/server/owner-login.js ./src/lib/server/
 COPY package.json server.mjs ./
 ARG REVISION
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080 JOBS_PORT=8081 REVISION=${REVISION}

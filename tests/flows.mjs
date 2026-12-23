@@ -4,26 +4,22 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { createServer } from 'node:http';
+import {setupLogin} from './owner-login.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
 import { once } from 'node:events';
 import {promisify} from 'node:util';
-import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+
 import sharp from 'sharp';
 const temp=await mkdtemp(tmpdir()+'/cookbook-test-');
 const base=31000+Math.floor(Math.random()*6000);
 const origin='http://127.0.0.1:'+base, issuer='http://127.0.0.1:'+(base+1);
 const queue='http://127.0.0.1:'+(base+2)+'/internal';
-const {publicKey,privateKey}=await generateKeyPair('RS256');
-const key={...await exportJWK(publicKey),kid:'fixture',alg:'RS256'};
-const jwks=createServer((_,res)=>res.end(JSON.stringify({keys:[key]}))).listen(base+1,'127.0.0.1');
+const login=await setupLogin(origin,issuer);
 const owner='owner@example.test';
-const sign=email=>new SignJWT({email}).setProtectedHeader({alg:'RS256',kid:key.kid})
- .setExpirationTime('10m').setAudience('test').setIssuer(issuer).sign(privateKey);
-const jwt=await sign(owner), workerKey=randomBytes(32).toString('hex');
+const workerKey=randomBytes(32).toString('hex');
 const env={...process.env,ORIGIN:origin,HOST:'127.0.0.1',PORT:String(base),JOBS_PORT:String(base+2),
- DATA_DIR:temp,ACCESS_ISSUER:issuer,ACCESS_AUD:'test',OWNER_HASH:createHash('sha256').update(owner).digest('hex'),WORKER_KEY:workerKey};
+ DATA_DIR:temp,...login.env,OWNER_HASH:createHash('sha256').update(owner).digest('hex'),WORKER_KEY:workerKey};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--host-resolver-rules=MAP chatgpt.com ~NOTFOUND']});
 let child;
 async function start(){
@@ -39,18 +35,21 @@ async function job(payload){
  const r=await fetch(queue,{method:'POST',headers:{'Content-Type':'application/json',authorization:'Bearer '+workerKey},body:JSON.stringify(payload)});
  assert(r.ok,'job '+r.status); return r.json();
 }
-const actor={'cf-access-jwt-assertion':jwt};
+
 const errors=[];
 try{
  await start();
- for(const token of ['', 'forged',await sign('visitor@example.test')]){
+ for(const token of ['', 'forged']){
   for(const path of ['/owner','/owner/add','/owner/__data.json','/owner/source/x/0']){
-   const r=await fetch(origin+path,{headers:{'cf-access-jwt-assertion':token}});assert([401,403,404].includes(r.status),path+' '+r.status);
+   const r=await fetch(origin+path,{redirect:'manual',headers:{'cf-access-jwt-assertion':token,cookie:'cookbook-owner=forged'}});assert([302,401,403,404].includes(r.status),path+' '+r.status);
   }
  }
+ const actor=await login.check();
+ await login.browserCheck(browser);
  assert.equal((await fetch(origin+'/internal',{method:'POST',headers:{authorization:'Bearer '+workerKey}})).status,404);
  assert.equal((await fetch(origin+'/owner/add',{method:'POST',headers:{...actor,origin:'https://bad.example'}})).status,403);
- const context=await browser.newContext({viewport:{width:360,height:800},extraHTTPHeaders:actor});
+ const context=await browser.newContext({viewport:{width:360,height:800}});
+ await context.addCookies([{url:origin,name:'cookbook-owner',value:actor.cookie.split('=')[1]}]);
  const p=await context.newPage();
  p.on('response',r=>{if(r.status()>=400)console.log('Browser request',r.status(),new URL(r.url()).pathname)})
  p.setDefaultTimeout(4500);p.on('pageerror',e=>errors.push(String(e)));
@@ -117,4 +116,4 @@ try{
   }
  }
  assert.deepEqual(errors,[]);console.log('PASS · signed owner, rejected identities, private sources, upload, queue, revisions, publish, search, checks, restart, unpublish, five widths');
-}finally{await browser.close();await stop();jwks.close();await rm(temp,{recursive:true,force:true})}
+}finally{await browser.close();await stop();await rm(temp,{recursive:true,force:true})}

@@ -1,3 +1,4 @@
+import { completeLogin } from './src/lib/server/owner-login.js';
 import { isOAuth, oauth } from './src/lib/server/chat-auth.js';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
@@ -6,11 +7,22 @@ const env=process.env;
 const config='/run/cookbook/settings.json';
 if(existsSync(config)){
  const settings=JSON.parse(readFileSync(config,'utf8'));
- for(const key of ['ORIGIN','ACCESS_ISSUER','ACCESS_AUD','OWNER_HASH','WORKER_KEY'])env[key]=settings[key]||'';
+ for(const key of ['ORIGIN','OWNER_HASH','WORKER_KEY'])env[key]=settings[key]||'';
 }
-if(!env.ORIGIN || !env.WORKER_KEY || env.WORKER_KEY.length<32 || !env.ACCESS_AUD || !env.ACCESS_ISSUER || !env.OWNER_HASH) throw Error('Missing service configuration');
+const login='/run/cookbook/owner.json';
+if(existsSync(login)){
+ const settings=JSON.parse(readFileSync(login,'utf8'));
+ env.KANTERLABS_LOGIN=settings.issuer;
+ env.KANTERLABS_KEY=JSON.stringify(settings.publicKey);
+}
+if(!env.ORIGIN || !env.WORKER_KEY || env.WORKER_KEY.length<32 || !env.KANTERLABS_KEY || !env.KANTERLABS_LOGIN || !env.OWNER_HASH) throw Error('Missing service configuration');
 const origin=new URL(env.ORIGIN);
-if(!['localhost','127.0.0.1'].includes(origin.hostname) && (origin.protocol!=='https:'||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_ISSUER))) throw Error('Expected HTTPS and a Cloudflare Access issuer');
+const issuer=new URL(env.KANTERLABS_LOGIN);
+const key=JSON.parse(env.KANTERLABS_KEY);
+if(key.kty!=='EC'||key.crv!=='P-256'||!key.x||!key.y||key.d||issuer.username||issuer.password||issuer.search||issuer.hash)
+ throw Error('Invalid owner login configuration');
+if(!['localhost','127.0.0.1'].includes(origin.hostname) && (origin.protocol!=='https:'||issuer.protocol!=='https:'))
+ throw Error('Expected HTTPS for cookbook and owner login');
 env.JOB_CHANNEL=randomBytes(32).toString('hex');
 env.BODY_SIZE_LIMIT='80M';
 const {handler}=await import('./build/handler.js');
@@ -29,6 +41,7 @@ function listen(port,internal){
   res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Referrer-Policy','same-origin');
   res.setHeader('Permissions-Policy','geolocation=(), microphone=()');
+  if(!internal && req.url==='/auth/kanterlabs')return completeLogin(req,res);
   if(!internal && isOAuth(req.url))return oauth(req,res);
   handler(req,res);
  });
