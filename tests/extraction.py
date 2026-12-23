@@ -16,5 +16,8 @@ for text in ('','Berry crumble. Ingredients: 1 cup oats, 2 cups berries, 3 tbsp 
     r=extract({'photos':sources,'text':text},os.environ['CLIPROXY_API_KEY'])
     assert '375' in r['steps'] and '30' in r['steps']
     if text:assert r['issues'] and 'oat' in str(r['issues']).lower()
-    else:assert any(q in r['ingredients'] for q in ('½','1/2'))
-    print('PASS', 'disputed oats flagged' if text else 'two photos, fraction, temperature and time',flush=True)
+    else:
+        assert any(q in r['ingredients'] for q in ('½','1/2'))
+        assert any(q in r['steps'] for q in ('½','1/2','0.5'))
+        assert '2 cup' in r['steps'].lower() and '3 tbsp' in r['steps'].lower().replace('tablespoon','tbsp')
+    print('PASS', 'disputed oats flagged' if text else 'two photos, step quantities, temperature and time',flush=True)

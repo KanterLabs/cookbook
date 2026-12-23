@@ -57,7 +57,7 @@
     <label>Total<input name="total" maxlength="60" bind:value={r.total} placeholder="40 min"/></label>
    </div>
    <label>Ingredients <small>One per line. Start a group with #.</small><textarea name="ingredients" rows="6" maxlength="9000" bind:value={r.ingredients} placeholder="½ cup oats"></textarea></label>
-   <label>Directions <small>One step per line, in order.</small><textarea name="steps" rows="7" maxlength="18000" bind:value={r.steps}></textarea></label>
+   <label>Directions <small>One step per line. Include the amount used in each step, especially for divided ingredients.</small><textarea name="steps" rows="7" maxlength="18000" bind:value={r.steps}></textarea></label>
    <details open={!!r.notes||!!r.tags||!!r.link||!!r.credit}>
     <summary>Notes, tags &amp; source</summary>
     <div class="stack">

@@ -2,6 +2,7 @@
  import {onMount,onDestroy} from 'svelte';
  import {lines,type Recipe} from './recipe';
  import Art from './Art.svelte';
+ import {directions,type Direction} from './step-amounts';
   interface Props {
     recipe: Recipe;
     image?: string;
@@ -13,9 +14,15 @@
  let cooking=$state(false),step=$state(0),awake=$state(false);
  let supported=$state(false),wake:WakeLockSentinel|undefined = $state();
  let shareText=$state('Share');
- let instructions=$derived(lines(recipe.steps));
- let steps=$derived(instructions.filter(line=>!line.startsWith('#')));
+ let content=$state<HTMLDivElement>();
  let items=$derived(lines(recipe.ingredients));
+ let instructions=$derived(directions(items,lines(recipe.steps)));
+ let steps=$derived(instructions.filter(line=>line.number));
+ function advance(next:number){
+  if(next===steps.length){step=0;end()}
+  else {step=next;content?.scrollTo(0,0)}
+  save();
+ }
  function save(){
   try{if(storage)localStorage.setItem(storage,JSON.stringify({checked,step}))}catch{/* private browsing */}
  }
@@ -25,7 +32,7 @@
    const stored=JSON.parse(localStorage.getItem(storage)||'{}');
    if(storage&&Array.isArray(stored.checked)){
     checked=stored.checked;
-    step=Math.max(0,Math.min(steps.length-1,stored.step||0));
+    if(Number.isInteger(stored.step))step=Math.max(0,Math.min(steps.length-1,stored.step));
    }
   }catch{/* use a fresh checklist */}
   const visible=()=>{if(document.visibilityState==='visible'&&cooking&&awake)hold()};
@@ -44,6 +51,11 @@
   }catch{shareText='Share'}
  }
 </script>
+{#snippet instruction(line:Direction)}
+ {#each line.parts as part}
+  {#if part.amount}<span class="measured">{part.text}<span class="step-amount">{part.amount}</span>{part.tail ?? ''}</span>{:else}{part.text}{/if}
+ {/each}
+{/snippet}
 <svelte:window onkeydown={e=>{if(e.key==='Escape')end()}}/>
 {#if storage}
  <div class="line toolbar"><a href="/">← All recipes</a><span class="spacer"></span><button class="link" onclick={()=>window.print()}>Print</button><button class="link" onclick={share}>{shareText}</button></div>
@@ -71,9 +83,9 @@
  </section>
  <section id="directions">
   <h2>Directions</h2>
-  {#each instructions as line,i}
-   {#if line.startsWith('#')}<h3>{line.replace(/^#+/,'')}</h3>
-   {:else}<div class="step"><b>{instructions.slice(0,i+1).filter(s=>!s.startsWith('#')).length}</b><p>{line}</p></div>{/if}
+  {#each instructions as line}
+   {#if !line.number}<h3>{line.text.replace(/^#+/,'')}</h3>
+   {:else}<div class="step"><b>{line.number}</b><p>{@render instruction(line)}</p></div>{/if}
   {/each}
   {#if recipe.notes}<h2>Notes</h2><p class="notes">{recipe.notes}</p>{/if}
  </section>
@@ -85,12 +97,25 @@
  <section class="cook" aria-label="Cook mode">
   <div class="line"><b>{recipe.title}</b><button class="link" onclick={end}>Close</button></div>
   <progress max={steps.length} value={step+1}></progress>
-  <div><span class="tag">Step {step+1} of {steps.length}</span><h2 aria-live="polite">{steps[step]}</h2></div>
-  <details><summary>Ingredients</summary>{#each items as item}<p>{item.replace(/^#+/,'')}</p>{/each}</details>
-  <div class="line">
-   <button class="link" disabled={!step} onclick={()=>{step--;save()}}>← Back</button>
-   <button class="button" onclick={()=>{if(step<steps.length-1)step++;else{step=0;end()}save()}}>{step===steps.length-1?'Finish':'Next step →'}</button>
+  <div class="cook-content" bind:this={content} aria-live="polite">
+   {#key step}
+    <div>
+     <span class="tag">Step {step+1} of {steps.length}</span>
+     <h2>{@render instruction(steps[step])}</h2>
+    </div>
+    <details>
+     <summary>All ingredients</summary>
+     {#each items as item}
+      {#if item.startsWith('#')}<h3>{item.replace(/^#+/,'')}</h3>
+      {:else}<p>{item}</p>{/if}
+     {/each}
+    </details>
+   {/key}
   </div>
-  {#if supported}<button class="link" onclick={()=>{if(awake){wake?.release();awake=false}else hold()}}>{awake?'Keeping screen on ✓':'Keep screen on'}</button>{/if}
+  <div class="line">
+   <button class="link" disabled={!step} onclick={()=>advance(step-1)}>← Back</button>
+   <button class="button" onclick={()=>advance(step+1)}>{step===steps.length-1?'Finish':'Next step →'}</button>
+  </div>
+  {#if supported}<button class="link wake" onclick={()=>{if(awake){wake?.release();awake=false}else hold()}}>{awake?'Keeping screen on ✓':'Keep screen on'}</button>{/if}
  </section>
 {/if}

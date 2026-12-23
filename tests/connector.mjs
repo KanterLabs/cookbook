@@ -54,6 +54,7 @@ export async function checkConnector(origin,actor,publicPath,browserPage,restart
  const anon=await connect();
  const {tools}=await anon.listTools();
  assert.deepEqual(tools.map(t=>t.name).sort(),['create_recipe','get_profile','get_recipe','search_recipes']);
+ assert.match(tools.find(t=>t.name==='create_recipe').inputSchema.properties.steps.description,/quantity and unit directly/);
  const denied=await anon.callTool({name:'search_recipes',arguments:{}});
  assert(denied.isError&&denied._meta['mcp/www_authenticate']);
  const recipe={title:'Connector granola',ingredients:['2 cups oats','½ cup almonds'],steps:['Bake at 300°F for 20 minutes.'],makes:'Serves 4'};

@@ -26,7 +26,7 @@ The demo creates four sample recipes in a temporary SQLite database. It runs on 
 1. **Capture.** The owner can upload up to six photos, paste a recipe link, or combine the two. The importer reads structured recipe data when a page provides it.
 2. **Review.** A separate Python worker asks Luna to extract ingredients, times and instructions. Unclear measurements and conflicting sources are flagged in a private draft. The owner can compare the original, edit and preview.
 3. **Publish.** Readers get a stable recipe link. Changes stay private until the next publication. Original scans and extraction notes stay out of the public recipe.
-4. **Cook.** Check off ingredients, follow the steps, keep the screen on where supported, or print a copy. Progress stays in the browser for that recipe revision.
+4. **Cook.** See amounts like **2 tbsp olive oil** right in the directions and in Cook mode. When a step omits a measurement, the reader can fill it in from a clear ingredient match. For divided ingredients, a label such as “⅓ cup total” covers the whole recipe. Check off ingredients, keep the screen on where supported, or print a copy. Progress stays in the browser for that recipe revision.
 
 ## ChatGPT integration
 

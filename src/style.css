@@ -73,10 +73,19 @@ input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}
 .step{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
 .step b{color:var(--red);font:600 22px var(--serif)}
 .notes,pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.cook{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;gap:18px;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) max(20px,calc((100% - 680px)/2)) calc(30px + env(safe-area-inset-bottom));z-index:3}
-.cook h2{font:500 clamp(1.7rem,5vw,2.6rem)/1.3 var(--serif);letter-spacing:-.01em;text-wrap:pretty}
-.cook details{margin-top:auto}
-.cook progress{width:100%;height:10px;flex:none}
+.measured{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.step-amount{display:inline-block;max-width:100%;font:700 .85em/1.18 system-ui,sans-serif;letter-spacing:0;background:#e5eddc;color:#234c34;border-radius:.34em;padding:.07em .3em}
+.cook{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;gap:12px;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) max(18px,calc((100% - 720px)/2)) calc(12px + env(safe-area-inset-bottom));z-index:3;overscroll-behavior:contain}
+.cook .line{flex:none;overflow-wrap:anywhere}
+.cook-content{display:flex;flex:1;flex-direction:column;min-height:100px;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;padding-top:8px}
+.cook-content>div,.cook-content details{flex:none}
+.cook h2{font:500 clamp(1.48rem,4.8vw,2.4rem)/1.46 var(--serif);letter-spacing:-.01em;text-wrap:pretty;margin:8px 0 24px}
+.cook .step-amount{font-size:.68em;vertical-align:.08em}
+.cook details{margin-top:auto;border-top:1px solid var(--rule);padding-bottom:0}
+.cook details p{padding:7px 0}
+.cook progress{width:100%;height:9px;flex:none}
+.cook .wake{font-size:.9rem;align-self:center;margin-top:-8px}
+@media(max-height:550px){.cook{gap:6px;padding-block:6px}.cook .wake{margin:0}.cook h2{font-size:1.4rem}}
 .stack,.editor label:not(.check),.add-form label:not(.pick){display:grid;gap:8px}
 .stack{gap:18px}
 .add-form,.editor,.stack>form.stack{margin:22px 0 10px}

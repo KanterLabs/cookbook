@@ -1,4 +1,5 @@
 import {checkConnector} from './connector.mjs';
+import './amounts.mjs';
 // Run against the built node server with an ephemeral database and signed test identities.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -59,10 +60,12 @@ try{
  const fill=(name,v)=>p.locator('[name="'+name+'"]').first().fill(v);
  await visit('/');await snap('empty');assert.equal(await p.locator('a[href^="/r/"]').count(),0);
  await visit('/owner');await snap('owner');await click('Add recipe');await p.waitForLoadState('networkidle');await snap('add');await click('Type it myself');
- await fill('title','Dusk oats');await fill('ingredients','½ cup oats\n1 cup milk');await fill('steps','Combine.\nCook for 5 minutes.');
+ await fill('title','Dusk oats');await fill('ingredients','½ cup oats\n1 cup milk');await fill('steps','#Porridge\nCombine the oats and milk.\nCook for 5 minutes.');
  await click('Save draft');await p.waitForURL(/owner\/draft\//);
  assert(!(await (await fetch(origin+'/')).text()).includes('Dusk oats'));
- await click('Preview');await click('Publish');await p.waitForURL(/owner\/edit\//);
+ await click('Preview');
+ assert.equal(await p.locator('#directions .step p').first().textContent(),'Combine ½ cup oats and 1 cup milk.');
+ await click('Publish');await p.waitForURL(/owner\/edit\//);
  const path=await p.getByText('View public recipe',{exact:true}).first().getAttribute('href');
  await checkConnector(origin,actor,path,p,async()=>{await stop();await start()});
  assert(path?.startsWith('/r/'));
@@ -70,8 +73,27 @@ try{
  await p.locator('a[href="'+path+'"]').first().click();
  await p.locator('input[type=checkbox]').first().check();await snap('read');
  await p.reload();await p.waitForLoadState('networkidle');assert(await p.locator('input[type=checkbox]').first().isChecked());
+ const cook=p.locator('.cook');
+ for(const width of [320,390,1280]){
+  await p.setViewportSize({width,height:width===320?480:780});
+  await click('Cook mode');
+  assert.equal(await cook.locator('h2').textContent(),'Combine ½ cup oats and 1 cup milk.');
+  assert.deepEqual(await cook.locator('.step-amount').allTextContents(),['½ cup','1 cup']);
+  assert.equal(await cook.locator('.tag').textContent(),'Step 1 of 2');
+  await cook.locator('summary').click();
+  assert(await cook.locator('details').getByText('1 cup milk').isVisible());
+  assert(await cook.evaluate(e=>e.scrollWidth<=innerWidth && e.querySelector('.button').getBoundingClientRect().bottom<=innerHeight));
+  await click('Next step →');
+  assert.equal(await cook.locator('h2').textContent(),'Cook for 5 minutes.');
+  assert.equal(await cook.locator('details[open]').count(),0);
+  await click('← Back');
+  assert.equal(await cook.locator('.step-amount').count(),2);
+  await click('Next step →');await click('Finish');
+ }
+ await p.setViewportSize({width:360,height:800});
  await stop();await start();
  assert((await (await fetch(origin+path)).text()).includes('½ cup oats'));
+ console.log('PASS · measured owner preview, directions, cook mode, full ingredients and navigation');
  await visit('/owner/add');
  const buffer=await sharp({create:{width:400,height:200,channels:3,background:'#fff'}}).jpeg().toBuffer();
  await p.locator('input[name=photos]').setInputFiles({buffer,mimeType:'image/jpeg',name:'recipe.jpg'});

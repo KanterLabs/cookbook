@@ -9,7 +9,7 @@ import { access, issuer } from './chat-auth.js';
 const createInput=z.strictObject({
  title:textFields.shape.title.min(1),
  ingredients:z.array(z.string().trim().min(1).max(1000)).min(1).max(200).describe('One item per entry, with quantity and unit.'),
- steps:z.array(z.string().trim().min(1).max(3000)).min(1).max(150).describe('Ordered cooking instructions.'),
+ steps:z.array(z.string().trim().min(1).max(3000)).min(1).max(150).describe('One step per entry. Write each known ingredient quantity and unit directly in the step that uses it. For divided ingredients specify the portion used at each step. Preserve any remaining or reserved amounts without guessing a split.'),
  makes:textFields.shape.makes.optional(),prep:textFields.shape.prep.optional(),cook:textFields.shape.cook.optional(),
  total:textFields.shape.total.optional(),notes:textFields.shape.notes.optional(),tags:textFields.shape.tags.optional().describe('Comma-separated tags'),
  credit:schema.shape.credit.optional()

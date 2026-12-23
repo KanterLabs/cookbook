@@ -22,12 +22,18 @@ yield and ranges. Do not guess damaged or missing words, times, temperatures or 
 empty strings. Ignore ads, site menus, stories, invented nutrition, tracking and unrelated content.
 Use one ingredient per line, no bullets. One instruction per line, no numbering. Keep order and use # headings for groups.
 Summarize steps in fresh concise wording while preserving the actual technique and safety details. Use plain text only.
+Each step must be usable without looking back at the ingredient list. For every ingredient first used, including
+the main ingredient, copy its quantity and unit from the list into that step. For example, if the list says 2 eggs,
+1 cup flour and ½ cup water, "Mix the eggs, flour and water" becomes "Mix 2 eggs, 1 cup flour and ½ cup water."
+Use only the stated portion of a divided ingredient in each step. Keep "half", "most", "reserved" or "remaining"
+when the split is not measured. Never invent a split. Do not add a new quantity for a prepared mixture.
 makes is the full yield e.g. 'Serves 4'. prep, cook, total are durations such as '20 min'. tags are comma-separated.
 issues is a list for review. Flag each unreadable critical detail and every conflict, including the exact alternatives
 and their sources. Leave conflicting facts visibly unresolved in the draft, never silently combine alternatives.
 If these are different dishes flag that and transcribe only the first. If no recipe is readable leave the dish blank and
 explain the problem in issues. evidence lists short field references e.g. 'Oats · photo 1 · ½ cup', especially for
-fractions, times, temperatures and conflicts. No HTML, URLs, lengthy quotes or source page metadata."""
+fractions, times, temperatures and conflicts. No HTML, URLs, lengthy quotes or source page metadata.
+Before returning, check the first use of each ingredient in steps and fill in any missing unambiguous measurement."""
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
         return None
